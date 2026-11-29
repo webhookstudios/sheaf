@@ -60,6 +60,21 @@
       <summary>Color of tab titles and icons</summary>
     </key>
 
+    <!-- Theme, from the shared Sedge theme picker (sedge/themes.js). The tab bar colors
+         above follow it until someone picks their own. -->
+    <key name="theme" type="s">
+      <default>'sedge'</default>
+      <summary>Color theme</summary>
+    </key>
+    <key name="scheme" type="s">
+      <default>'system'</default>
+      <summary>Light, dark or system, for the Sedge theme: 'system', 'light' or 'dark'</summary>
+    </key>
+    <key name="accent" type="s">
+      <default>''</default>
+      <summary>Accent color as '#rrggbb', or empty for the theme's own</summary>
+    </key>
+
     <!-- Internal -->
     <key name="saved-groups" type="s">
       <default>'[]'</default>

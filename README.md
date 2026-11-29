@@ -117,16 +117,21 @@ gnome-extensions prefs sheaf@webhookstudios.github.io
 
 | Setting | Default | What it does |
 |---|---|---|
+| Theme | Sedge | Twelve color themes for the settings window and the tab bar |
+| Light, dark or system | System | For the Sedge theme; the other themes are always light or always dark |
+| Accent color | The theme's own | Ten accents; the selected tab takes a tint of it |
 | Hold time | 600 ms | How long a dragged window must be held still over another before releasing groups them |
 | Group windows of the same app | Off | A new window joins the other windows of its application on the same workspace |
 | Tab bar on every window | Off | Windows that are not in a group get a bar with a single tab |
 | Restore groups | On | After logging in again, windows go back into their groups |
 | Tab bar height | 32 px | Height of the bar above a group |
-| Tab bar background | Dark pine | The strip behind the tabs, the grip and the + button |
-| Selected tab, Text and icons | Pine, light gray | The tab you are looking at, and the titles and icons |
+| Tab bar background | From the theme | The strip behind the tabs, the grip and the + button |
+| Selected tab, Text and icons | From the theme | The tab you are looking at, and the titles and icons |
 | Keyboard shortcuts | See above | Shortcuts already used by the desktop cannot be chosen |
 
-The colors you pick are kept in your settings, not in Sheaf's files, so they stay through restarts and updates. **Reset** puts the bar height and colors back to the defaults. `test/colors.sh` checks this in a test shell: it picks a color, restarts, then updates from the previous package and checks that the bar keeps the color.
+The tab bar colors follow the theme until you pick your own. A color you pick stays, whatever the theme, and **Reset** puts the bar height back and the colors back on the theme. Your choices are kept in your settings, not in Sheaf's files, so they stay through restarts and updates.
+
+Two tests check this in a test shell. `test/themes.sh` changes the theme, light or dark and the accent, and reads the colors the bar really shows. `test/colors.sh` picks a color, restarts, then updates from the previous package and checks that the bar keeps the color.
 
 ## Limitations
 

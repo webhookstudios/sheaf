@@ -4,7 +4,10 @@ import Gio from 'gi://Gio';
 import Gtk from 'gi://Gtk';
 
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
+import {barColors} from './colors.js';
 import {applyToWindow as applySedge} from './sedge/sedge.js';
+import {themeGroup, themeWindow} from './sedge/theme-picker.js';
+import {GSettingsStore} from './sedge/themes.js';
 
 const SHORTCUTS = [
     ['group-windows', 'Group with previous window',
@@ -51,22 +54,38 @@ function toHex(rgba) {
     return `#${part(rgba.red)}${part(rgba.green)}${part(rgba.blue)}`;
 }
 
-function colorRow(settings, key, title, subtitle) {
+// Shows the color the tab bar really uses: the one picked here, or else the
+// theme's. Only a color chosen in the dialog is saved, so the others keep
+// following the theme.
+function colorRow(settings, store, key, title, subtitle) {
     const button = new Gtk.ColorDialogButton({
         dialog: new Gtk.ColorDialog({with_alpha: false}),
         valign: Gtk.Align.CENTER,
     });
+    const style = Adw.StyleManager.get_default();
+    const current = () => barColors(settings, store, style.get_dark())[key];
+    let showing = false;
     const show = () => {
         const rgba = new Gdk.RGBA();
-        if (rgba.parse(settings.get_string(key)) && toHex(rgba) !== toHex(button.rgba))
+        if (rgba.parse(current()) && toHex(rgba) !== toHex(button.rgba)) {
+            showing = true;
             button.rgba = rgba;
+            showing = false;
+        }
     };
     show();
-    settings.connect(`changed::${key}`, show);
+    const changedId = settings.connect(`changed::${key}`, show);
+    const darkId = style.connect('notify::dark', show);
+    const off = store.onChanged(show);
     button.connect('notify::rgba', () => {
         const hex = toHex(button.rgba);
-        if (hex !== settings.get_string(key))
+        if (!showing && hex !== current())
             settings.set_string(key, hex);
+    });
+    button.connect('destroy', () => {
+        settings.disconnect(changedId);
+        style.disconnect(darkId);
+        off();
     });
 
     const row = new Adw.ActionRow({title, subtitle, activatable_widget: button});
@@ -141,8 +160,17 @@ export default class SheafPreferences extends ExtensionPreferences {
         applySedge(window, `${this.path}/sedge`);
         window.set_title('Sheaf');
         const settings = this.getSettings();
+        const store = new GSettingsStore(settings);
+        themeWindow(window, store, 'sheaf');
+        window.connect('close-request', () => {
+            store.destroy();
+            return false;
+        });
         const page = new Adw.PreferencesPage();
         window.add(page);
+
+        // Theme, light or dark, and accent: for this window and the tab bar.
+        page.add(themeGroup(store));
 
         const grouping = new Adw.PreferencesGroup({title: 'Grouping'});
         grouping.add(spinRow(settings, 'hover-group-delay', 'Hold time',
@@ -167,11 +195,15 @@ export default class SheafPreferences extends ExtensionPreferences {
             settings.reset('bar-height');
             COLORS.forEach(([key]) => settings.reset(key));
         });
-        const appearance = new Adw.PreferencesGroup({title: 'Appearance', header_suffix: reset});
-        appearance.add(spinRow(settings, 'bar-height', 'Tab bar height', 'Pixels', 1));
+        const bar = new Adw.PreferencesGroup({
+            title: 'Tab bar',
+            description: 'The colors follow the theme until you pick your own. Reset goes back to the theme.',
+            header_suffix: reset,
+        });
+        bar.add(spinRow(settings, 'bar-height', 'Tab bar height', 'Pixels', 1));
         for (const [key, title, subtitle] of COLORS)
-            appearance.add(colorRow(settings, key, title, subtitle));
-        page.add(appearance);
+            bar.add(colorRow(settings, store, key, title, subtitle));
+        page.add(bar);
 
         const shortcuts = new Adw.PreferencesGroup({title: 'Keyboard shortcuts'});
         for (const [key, title, subtitle] of SHORTCUTS)

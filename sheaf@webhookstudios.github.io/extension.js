@@ -1,3 +1,4 @@
+import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
@@ -6,8 +7,10 @@ import St from 'gi://St';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {barColors} from './colors.js';
 import {Group} from './group.js';
 import {HoverJoin} from './hoverJoin.js';
+import {GSettingsStore} from './sedge/themes.js';
 
 const UNGROUP_OFFSET = 40;
 // Group changes are written to settings this long after the last one. Apps
@@ -46,6 +49,11 @@ function describe(window) {
 export default class SheafExtension extends Extension {
     enable() {
         this._settings = this.getSettings();
+        // The Sedge theme picked in Settings, and the desktop's light or dark,
+        // which the Sedge theme follows. The tab bar takes its colors from these
+        // unless someone picked their own (see colors.js).
+        this._themeStore = new GSettingsStore(this._settings);
+        this._desktop = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
         this._groups = new Set();
         this._grabbedWindow = null;
         this._saveId = 0;
@@ -95,6 +103,8 @@ export default class SheafExtension extends Extension {
             'changed::tabs-on-all-windows', () => this._syncSoloTabs(),
             'changed::restore-groups', () => this._queueSave(),
             this);
+        this._themeOff = this._themeStore.onChanged(restyle);
+        this._desktop.connectObject('changed::color-scheme', restyle, this);
 
         this._loadSavedGroups();
         for (const window of this._openWindows().reverse())
@@ -115,6 +125,9 @@ export default class SheafExtension extends Extension {
         global.display.disconnectObject(this);
         global.window_manager.disconnectObject(this);
         this._settings.disconnectObject(this);
+        this._themeOff();
+        this._themeStore.destroy();
+        this._desktop.disconnectObject(this);
         for (const name of Object.keys(this._shortcuts))
             Main.wm.removeKeybinding(name);
         this._hoverJoin.end();
@@ -126,6 +139,9 @@ export default class SheafExtension extends Extension {
         this._groups = null;
         this._pending = null;
         this._grabbedWindow = null;
+        this._themeOff = null;
+        this._themeStore = null;
+        this._desktop = null;
         this._settings = null;
     }
 
@@ -154,12 +170,14 @@ export default class SheafExtension extends Extension {
 
     _appearance() {
         const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
+        const dark = this._desktop.get_string('color-scheme') === 'prefer-dark';
+        const colors = barColors(this._settings, this._themeStore, dark);
         return {
             barHeight: this._settings.get_int('bar-height') * scale,
             colors: {
-                bar: this._settings.get_string('bar-color'),
-                activeTab: this._settings.get_string('active-tab-color'),
-                text: this._settings.get_string('text-color'),
+                bar: colors['bar-color'],
+                activeTab: colors['active-tab-color'],
+                text: colors['text-color'],
             },
         };
     }
