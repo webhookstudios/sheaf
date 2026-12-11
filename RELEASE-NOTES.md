@@ -1,15 +1,13 @@
-# Sheaf 1.3.0
+# Sheaf 1.3.1
 
-Sheaf now has a theme picker. Everything else works as before.
+A new look for the icon. Everything else works exactly as before.
 
-- Settings starts with a theme picker: twelve color themes, light, dark or system for the Sedge theme, and ten accent colors.
-- The tab bar now follows the theme. With the Sedge theme on a light desktop, the tab bar is now light; before, it was always dark.
-- A tab bar color you picked yourself is kept whatever the theme, and Reset hands it back to the theme.
+- The app icon has a warm gold touch, matching the newer apps in the family.
 
 Install:
 
 ```bash
-sudo apt install ./sheaf_1.3.0_all.deb
+sudo apt install ./sheaf_1.3.1_all.deb
 ```
 
 Log out and back in after installing, so GNOME loads the new version.
