@@ -7,7 +7,7 @@ import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/ex
 import {barColors} from './colors.js';
 import {applyToWindow as applySedge} from './sedge/sedge.js';
 import {themeGroup, themeWindow} from './sedge/theme-picker.js';
-import {GSettingsStore} from './sedge/themes.js';
+import {GSettingsStore, SharedStore} from './sedge/themes.js';
 
 const SHORTCUTS = [
     ['group-windows', 'Group with previous window',
@@ -160,7 +160,7 @@ export default class SheafPreferences extends ExtensionPreferences {
         applySedge(window, `${this.path}/sedge`);
         window.set_title('Sheaf');
         const settings = this.getSettings();
-        const store = new GSettingsStore(settings);
+        const store = new SharedStore('io.github.webhookstudios.Sheaf', 'Sheaf', new GSettingsStore(settings));
         themeWindow(window, store, 'sheaf');
         window.connect('close-request', () => {
             store.destroy();

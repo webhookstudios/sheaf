@@ -10,7 +10,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {barColors} from './colors.js';
 import {Group} from './group.js';
 import {HoverJoin} from './hoverJoin.js';
-import {GSettingsStore} from './sedge/themes.js';
+import {GSettingsStore, SharedStore} from './sedge/themes.js';
 
 const UNGROUP_OFFSET = 40;
 // Group changes are written to settings this long after the last one. Apps
@@ -52,7 +52,7 @@ export default class SheafExtension extends Extension {
         // The Sedge theme picked in Settings, and the desktop's light or dark,
         // which the Sedge theme follows. The tab bar takes its colors from these
         // unless someone picked their own (see colors.js).
-        this._themeStore = new GSettingsStore(this._settings);
+        this._themeStore = new SharedStore('io.github.webhookstudios.Sheaf', 'Sheaf', new GSettingsStore(this._settings));
         this._desktop = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
         this._groups = new Set();
         this._grabbedWindow = null;
